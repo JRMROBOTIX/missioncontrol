@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rudy's Mission Control</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --card: #1a1a2e;
+    --card-hover: #1f1f35;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --accent3: #533483;
+    --text: #eee;
+    --text-dim: #888;
+    --green: #00c853;
+    --orange: #ff9100;
+    --red: #ff1744;
+    --blue: #448aff;
+    --purple: #7c4dff;
+    --border: #2a2a3e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 20px;
+  }
+
+  .header h1 {
+    font-size: 2.2em;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 5px;
+  }
+
+  .header .subtitle {
+    color: var(--text-dim);
+    font-size: 0.95em;
+  }
+
+  .header .date {
+    color: var(--text-dim);
+    font-size: 0.85em;
+    margin-top: 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    background: var(--card-hover);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-header .emoji {
+    font-size: 1.5em;
+  }
+
+  .card-header h2 {
+    font-size: 1.1em;
+    font-weight: 600;
+  }
+
+  .card-header .badge {
+    margin-left: auto;
+    font-size: 0.75em;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .badge-live { background: rgba(0,200,83,0.15); color: var(--green); }
+  .badge-setup { background: rgba(255,145,0,0.15); color: var(--orange); }
+  .badge-idle { background: rgba(255,23,68,0.15); color: var(--red); }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .stat-row:last-child { border-bottom: none; }
+
+  .stat-label {
+    color: var(--text-dim);
+    font-size: 0.9em;
+  }
+
+  .stat-value {
+    font-weight: 600;
+    font-size: 0.95em;
+  }
+
+  .task-list {
+    list-style: none;
+  }
+
+  .task-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9em;
+  }
+
+  .task-list li:last-child { border-bottom: none; }
+
+  .task-list input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .task-list label {
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .task-list label.done {
+    text-decoration: line-through;
+    color: var(--text-dim);
+  }
+
+  .task-category {
+    font-size: 0.75em;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .cat-pawrus { background: rgba(233,69,96,0.15); color: var(--accent); }
+  .cat-urban { background: rgba(124,77,255,0.15); color: var(--purple); }
+  .cat-pixel { background: rgba(68,138,255,0.15); color: var(--blue); }
+  .cat-podcast { background: rgba(0,200,83,0.15); color: var(--green); }
+  .cat-social { background: rgba(255,145,0,0.15); color: var(--orange); }
+
+  .day-theme {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.85em;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .concept-item {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .concept-item:last-child { border-bottom: none; }
+
+  .concept-item h4 {
+    font-size: 0.95em;
+    margin-bottom: 4px;
+  }
+
+  .concept-item p {
+    font-size: 0.82em;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 5px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  .social-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .social-item {
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .social-item .platform {
+    font-size: 1.3em;
+    margin-bottom: 4px;
+  }
+
+  .social-item .name {
+    font-size: 0.78em;
+    color: var(--text-dim);
+  }
+
+  .social-item .status {
+    font-size: 0.7em;
+    margin-top: 4px;
+  }
+
+  .full-width {
+    grid-column: 1 / -1;
+  }
+
+  .backlog-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 0.88em;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .backlog-item:last-child { border-bottom: none; }
+
+  .priority-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .priority-high { background: var(--red); }
+  .priority-med { background: var(--orange); }
+  .priority-low { background: var(--blue); }
+
+  .quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quick-links a {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.85em;
+    transition: background 0.2s;
+  }
+
+  .quick-links a:hover {
+    background: rgba(255,255,255,0.12);
+  }
+
+  @media (max-width: 768px) {
+    body { padding: 10px; }
+    .grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.6em; }
+    .social-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐺 Rudy's Mission Control</h1>
+  <div class="subtitle">Powered by Loki</div>
+  <div class="date" id="currentDate"></div>
+</div>
+
+<div class="grid">
+
+  <!-- BUSINESS OVERVIEW -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">🏢</span>
+      <h2>Empire Overview</h2>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🐾 Pawrus</span>
+      <span><span class="badge badge-live">LIVE</span> Shopify</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🔥 UrbanDripCollection</span>
+      <span><span class="badge badge-live">LIVE</span> Etsy</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">💻 PixelMetricsLab</span>
+      <span><span class="badge badge-idle">NO CLIENTS</span> Base44</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🎙️ De Español a Inglés</span>
+      <span><span class="badge badge-live">LIVE</span> Wondercraft</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">📺 YouTube</span>
+      <span><span class="badge badge-setup">3 CHANNELS</span></span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">📸 Instagram</span>
+      <span><span class="badge badge-setup">5 ACCOUNTS</span></span>
+    </div>
+  </div>
+
+  <!-- TODAY'S TASKS -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">✅</span>
+      <h2>Today's Tasks</h2>
+      <span class="badge badge-setup" id="taskCount">0/0</span>
+    </div>
+    <div id="dayTheme"></div>
+    <ul class="task-list" id="dailyTasks">
+      <li>
+        <input type="checkbox" id="t1" onchange="updateProgress()">
+        <label for="t1">Check & respond to Etsy orders</label>
+        <span class="task-category cat-urban">UDC</span>
+      </li>
+      <li>
+        <input type="checkbox" id="t2" onchange="updateProgress()">
+        <label for="t2">Check & respond to Shopify orders</label>
+        <span class="task-category cat-pawrus">Pawrus</span>
+      </li>
+      <li>
+        <input type="checkbox" id="t3" onchange="updateProgress()">
+        <label for="t3">Post to at least 1 IG account</label>
+        <span class="task-category cat-social">Social</span>
+      </li>
+      <li>
+        <input type="checkbox" id="t4" onchange="updateProgress()">
+        <label for="t4">Check email/DMs for leads</label>
+        <span class="task-category cat-pixel">PML</span>
+      </li>
+      <li>
+        <input type="checkbox" id="t5" onchange="updateProgress()">
+        <label for="t5" id="dayTask">— day-specific task loads below —</label>
+        <span class="task-category cat-social" id="dayTaskCat">—</span>
+      </li>
+    </ul>
+    <div class="progress-bar" style="margin-top: 12px;">
+      <div class="progress-fill" id="progressFill" style="width: 0%; background: linear-gradient(90deg, var(--accent), var(--purple));"></div>
+    </div>
+  </div>
+
+  <!-- PAWRUS CONCEPTS -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">🐾</span>
+      <h2>Pawrus — Hot Concepts</h2>
+      <span class="badge badge-live">DESIGN</span>
+    </div>
+    <div class="concept-item">
+      <h4>🏆 Breed-Specific Series</h4>
+      <p>Template once, swap breeds. Start with: Golden Retriever, French Bulldog, Pitbull, Husky, Dachshund. High search volume per breed.</p>
+    </div>
+    <div class="concept-item">
+      <h4>😂 Funny Pet Humor</h4>
+      <p>"My dog is my therapist" · "I was normal 3 dogs ago" · "Sorry I can't, my dog said no" — text-based = fast to produce.</p>
+    </div>
+    <div class="concept-item">
+      <h4>✏️ Minimalist Line Art</h4>
+      <p>Single-line continuous pet illustrations. Very trendy, clean aesthetic, appeals to subtle pet merch crowd.</p>
+    </div>
+    <div class="concept-item">
+      <h4>💔 Pet Memorial</h4>
+      <p>"Forever in my heart" + paw print. Rainbow bridge themes. HIGH emotional purchase intent.</p>
+    </div>
+    <div class="concept-item">
+      <h4>🎄 Seasonal (Plan 6-8 weeks ahead)</h4>
+      <p>Spring NOW → Summer next. Dogs in sunglasses, beach vibes, "Hot Dog Summer"</p>
+    </div>
+  </div>
+
+  <!-- URBANDRIPCOLLECTION CONCEPTS -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">🔥</span>
+      <h2>UrbanDrip — Hot Concepts</h2>
+      <span class="badge badge-live">DESIGN</span>
+    </div>
+    <div class="concept-item">
+      <h4>💧 Drip Signature Style</h4>
+      <p>Lean into the brand name — paint drips, liquid effects, melting typography. Make "drip" your visual identity.</p>
+    </div>
+    <div class="concept-item">
+      <h4>📼 Y2K / Retro-Futurism</h4>
+      <p>Chrome text, metallic aesthetic, 2000s nostalgia with modern twist. Huge on TikTok/IG.</p>
+    </div>
+    <div class="concept-item">
+      <h4>🔤 Bold Typography Statements</h4>
+      <p>"Built Different" · "Self Made" · "No Days Off" — minimal design, big impact. Fastest to produce for Etsy.</p>
+    </div>
+    <div class="concept-item">
+      <h4>🎨 Abstract Art-Forward</h4>
+      <p>Paint splatter + drip effects, abstract faces, color block. Gallery-worthy on wearable pieces.</p>
+    </div>
+    <div class="concept-item">
+      <h4>🏀 Vintage Sports Heritage</h4>
+      <p>Fake vintage team logos, distressed print effect, varsity fonts. Cream, forest green, burgundy palettes.</p>
+    </div>
+  </div>
+
+  <!-- SOCIAL MEDIA OVERVIEW -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">📱</span>
+      <h2>Social Media</h2>
+      <span class="badge badge-setup">8 ACCOUNTS</span>
+    </div>
+    <div class="social-grid">
+      <div class="social-item">
+        <div class="platform">📸</div>
+        <div class="name">Pawrus IG</div>
+        <div class="status" style="color:var(--green)">● Promo</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📸</div>
+        <div class="name">UrbanDrip IG</div>
+        <div class="status" style="color:var(--green)">● Promo</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📸</div>
+        <div class="name">IG Account 3</div>
+        <div class="status" style="color:var(--orange)">○ TBD</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📸</div>
+        <div class="name">IG Account 4</div>
+        <div class="status" style="color:var(--orange)">○ TBD</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📸</div>
+        <div class="name">IG Account 5</div>
+        <div class="status" style="color:var(--orange)">○ TBD</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📺</div>
+        <div class="name">YouTube Ch. 1</div>
+        <div class="status" style="color:var(--orange)">○ TBD</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📺</div>
+        <div class="name">YouTube Ch. 2</div>
+        <div class="status" style="color:var(--orange)">○ TBD</div>
+      </div>
+      <div class="social-item">
+        <div class="platform">📺</div>
+        <div class="name">YouTube Ch. 3</div>
+        <div class="status" style="color:var(--orange)">○ TBD</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEEKLY SCHEDULE -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">📅</span>
+      <h2>Weekly Game Plan</h2>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Monday</span>
+      <span class="stat-value">📋 Planning & Analytics</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Tuesday</span>
+      <span class="stat-value">🎨 Design Day</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Wednesday</span>
+      <span class="stat-value">🎙️ Content & Podcast</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Thursday</span>
+      <span class="stat-value">💼 Biz Dev & SEO</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Friday</span>
+      <span class="stat-value">📱 Social & Engagement</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Weekend</span>
+      <span class="stat-value">🔄 Flex / Catch Up / Rest</span>
+    </div>
+  </div>
+
+  <!-- BACKLOG / PRIORITIES -->
+  <div class="card">
+    <div class="card-header">
+      <span class="emoji">🎯</span>
+      <h2>Priority Backlog</h2>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-high"></span>
+      <span>Get PixelMetricsLab first client</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-high"></span>
+      <span>Build PML portfolio site</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-high"></span>
+      <span>Set up content calendar for all 5 IGs</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-med"></span>
+      <span>Optimize Etsy SEO on all UDC listings</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-med"></span>
+      <span>Research trending t-shirt niches</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-med"></span>
+      <span>Establish YouTube posting schedule</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-low"></span>
+      <span>Set up email marketing for stores</span>
+    </div>
+    <div class="backlog-item">
+      <span class="priority-dot priority-low"></span>
+      <span>Create brand guidelines for each business</span>
+    </div>
+  </div>
+
+  <!-- QUICK LINKS -->
+  <div class="card full-width">
+    <div class="card-header">
+      <span class="emoji">🔗</span>
+      <h2>Quick Links</h2>
+    </div>
+    <div class="quick-links">
+      <a href="https://admin.shopify.com" target="_blank">🛍️ Shopify Admin</a>
+      <a href="https://www.etsy.com/your/shops/me/dashboard" target="_blank">🏪 Etsy Dashboard</a>
+      <a href="https://studio.youtube.com" target="_blank">📺 YouTube Studio</a>
+      <a href="https://www.instagram.com" target="_blank">📸 Instagram</a>
+      <a href="https://wondercraft.ai" target="_blank">🎙️ Wondercraft</a>
+      <a href="https://www.base44.com" target="_blank">💻 Base44</a>
+      <a href="https://aistudio.google.com" target="_blank">🤖 Gemini</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Set current date
+  const now = new Date();
+  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' };
+  document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', options) + ' · Orlando, FL';
+
+  // Day-specific tasks
+  const dayTasks = {
+    0: { task: 'Catch up on anything behind / rest', cat: 'Flex', catClass: 'cat-social' },
+    1: { task: 'Review weekly goals & plan social content', cat: 'Plan', catClass: 'cat-pixel' },
+    2: { task: 'Work on new t-shirt concepts', cat: 'Design', catClass: 'cat-pawrus' },
+    3: { task: 'Record/plan podcast or YouTube content', cat: 'Content', catClass: 'cat-podcast' },
+    4: { task: 'PixelMetricsLab outreach & Etsy SEO', cat: 'Biz Dev', catClass: 'cat-pixel' },
+    5: { task: 'Engage all IG accounts & schedule posts', cat: 'Social', catClass: 'cat-social' },
+    6: { task: 'Design experimentation & new concepts', cat: 'Flex', catClass: 'cat-urban' }
+  };
+
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const dayThemes = ['🔄 Flex Day', '📋 Planning Day', '🎨 Design Day', '🎙️ Content Day', '💼 Biz Dev Day', '📱 Social Day', '🔄 Flex Day'];
+  const dayColors = ['var(--blue)', 'var(--blue)', 'var(--accent)', 'var(--green)', 'var(--purple)', 'var(--orange)', 'var(--blue)'];
+
+  const estDay = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' })).getDay();
+  const todayTask = dayTasks[estDay];
+
+  document.getElementById('dayTheme').innerHTML = `<span class="day-theme" style="background: ${dayColors[estDay]}22; color: ${dayColors[estDay]}">${dayThemes[estDay]}</span>`;
+  document.getElementById('dayTask').textContent = todayTask.task;
+  document.getElementById('dayTaskCat').textContent = todayTask.cat;
+  document.getElementById('dayTaskCat').className = `task-category ${todayTask.catClass}`;
+
+  // Progress tracking
+  function updateProgress() {
+    const boxes = document.querySelectorAll('#dailyTasks input[type="checkbox"]');
+    const checked = [...boxes].filter(cb => cb.checked).length;
+    const total = boxes.length;
+    const pct = Math.round((checked / total) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('taskCount').textContent = `${checked}/${total}`;
+
+    // Strike through completed
+    boxes.forEach(cb => {
+      const label = cb.nextElementSibling;
+      if (cb.checked) label.classList.add('done');
+      else label.classList.remove('done');
+    });
+
+    // Save to localStorage
+    const state = [...boxes].map(cb => cb.checked);
+    const key = 'tasks-' + now.toISOString().slice(0, 10);
+    localStorage.setItem(key, JSON.stringify(state));
+  }
+
+  // Load saved state
+  (function loadState() {
+    const key = 'tasks-' + now.toISOString().slice(0, 10);
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const state = JSON.parse(saved);
+      const boxes = document.querySelectorAll('#dailyTasks input[type="checkbox"]');
+      state.forEach((checked, i) => {
+        if (boxes[i]) boxes[i].checked = checked;
+      });
+      updateProgress();
+    } else {
+      updateProgress();
+    }
+  })();
+</script>
+</body>
+</html>
